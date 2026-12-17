@@ -57,6 +57,7 @@
             border-radius: 10px;
             overflow: hidden;
             background: #0d1117;
+            cursor: pointer;
         }
         img, canvas {
             max-width: 100%;
@@ -131,6 +132,20 @@
             padding: 14px;
             border-radius: 8px;
         }
+        /* 大图弹窗 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+        .modal-img {
+            max-width: 90%;
+            max-height: 90%;
+        }
     </style>
 </head>
 <body>
@@ -141,21 +156,21 @@
         <div class="grid-row">
             <div class="img-card">
                 <h4>内容图像（保留主体结构）</h4>
-                <div class="img-wrap">
+                <div class="img-wrap" id="contentWrap">
                     < img id="contentImg" alt="等待上传内容图">
                 </div>
                 <input type="file" id="contentInput" accept="image/*">
             </div>
             <div class="img-card">
                 <h4>风格参考图像（提取纹理笔触）</h4>
-                <div class="img-wrap">
+                <div class="img-wrap" id="styleWrap">
                     < img id="styleImg" alt="等待上传风格图">
                 </div>
                 <input type="file" id="styleInput" accept="image/*">
             </div>
             <div class="img-card">
                 <h4>生成结果图</h4>
-                <div class="img-wrap">
+                <div class="img-wrap" id="resultWrap">
                     <canvas id="resultCanvas"></canvas>
                 </div>
             </div>
@@ -183,6 +198,11 @@
         <p>局限：前端仅做流程演示；完整梯度迭代、CNN 特征提取需要 PyTorch/TensorFlow 在本地运行。本页面用来展示整套算法工作流程与效果对比。</p >
     </div>
 
+    <!-- 弹窗 -->
+    <div class="modal" id="modal">
+        < img class="modal-img" id="modalImg">
+    </div>
+
 <script>
     const contentInput = document.getElementById("contentInput");
     const styleInput = document.getElementById("styleInput");
@@ -196,6 +216,8 @@
     const statusText = document.getElementById("statusText");
     const weightSlider = document.getElementById("weightSlider");
     const weightVal = document.getElementById("weightVal");
+    const modal = document.getElementById("modal");
+    const modalImg = document.getElementById("modalImg");
 
     let contentSrc = null;
     let styleSrc = null;
@@ -217,6 +239,24 @@
         if (!file) return;
         styleSrc = URL.createObjectURL(file);
         styleImg.src = styleSrc;
+    }
+
+    // 点击弹窗
+    document.getElementById("contentWrap").onclick = ()=>{
+        if(contentImg.src) openModal(contentImg.src);
+    }
+    document.getElementById("styleWrap").onclick = ()=>{
+        if(styleImg.src) openModal(styleImg.src);
+    }
+    document.getElementById("resultWrap").onclick = ()=>{
+        const dataUrl = canvas.toDataURL();
+        openModal(dataUrl);
+    }
+    modal.onclick = ()=> modal.style.display = "none";
+
+    function openModal(src){
+        modalImg.src = src;
+        modal.style.display = "flex";
     }
 
     runBtn.onclick = async () => {

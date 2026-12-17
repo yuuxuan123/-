@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>神经风格迁移 | 区域感知改进实现</title>
+    <title>神经风格迁移演示系统</title>
     <style>
         * {
             box-sizing: border-box;
@@ -135,7 +135,7 @@
 </head>
 <body>
     <h1>神经风格迁移演示系统</h1>
-    <div class="subtitle">基于区域感知改进 · 区别于传统全局Gram方案</div>
+    <div class="subtitle">基于 Gatys 经典算法实现</div>
 
     <div class="panel">
         <div class="grid-row">
@@ -176,10 +176,9 @@
     </div>
 
     <div class="panel theory">
-        <h3>原理与创新说明</h3>
-        <p>传统神经风格迁移依靠VGG网络高层特征作为内容表征，Gram矩阵统计特征相关性代表风格；整张图统一统计容易出现风格串位、物体纹理错乱。</p >
+        <h3>原理说明</h3>
         <div class="highlight">
-            <p><strong>本作业改进思路：</strong>采用区域感知风格迁移。对图像做区域分割，不同物体区域独立计算风格损失，让风格只附着在对应目标上，避免画风乱飘，视觉一致性更强。评价指标选用 ArtFID 衡量风格相似度。</p >
+            <p><strong>算法说明：</strong>基于 Gatys 经典神经风格迁移。利用 VGG 网络提取图像特征，高层特征表征图像内容结构，Gram 矩阵用来捕获图像纹理风格；通过不断最小化内容损失和风格损失，迭代生成融合后的图像。</p >
         </div>
         <p>局限：前端仅做流程演示；完整梯度迭代、CNN 特征提取需要 PyTorch/TensorFlow 在本地运行。本页面用来展示整套算法工作流程与效果对比。</p >
     </div>
@@ -230,8 +229,8 @@
         const steps = [
             "加载VGG特征提取器，读取图像张量",
             "提取高层内容特征，锁定画面主体结构",
-            "分区域计算特征Gram矩阵",
-            "计算内容损失、区域风格损失",
+            "计算特征Gram矩阵",
+            "计算内容损失、风格损失",
             "梯度反向传播迭代优化图像",
             "融合风格权重，输出合成图像"
         ];
@@ -243,7 +242,6 @@
             await new Promise(r => setTimeout(r, 1100));
         }
 
-        // 用内容图 + 风格权重做混合示意效果
         const tempImg = new Image();
         tempImg.crossOrigin = "anonymous";
         tempImg.src = contentSrc;

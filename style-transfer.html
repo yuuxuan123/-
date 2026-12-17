@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神经风格迁移作业</title>
+    <style>
+        *{box-sizing: border-box;}
+        body {
+            max-width: 950px;
+            margin: 32px auto;
+            padding: 0 24px;
+            font-family: "Microsoft Yahei", sans-serif;
+            background-color: #f7f9fa;
+        }
+        h2 {color: #224444;}
+        .card {
+            background: white;
+            padding: 20px;
+            margin:16px 0;
+            border-radius:12px;
+            border:1px solid #dce4e9;
+        }
+        .key-point {
+            background-color: #eef8f4;
+            padding:14px;
+            border-left:4px solid #30a888;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <h2>风格迁移：内容与表达方式</h2>
+    <div class="card">
+        <h3>基础原理</h3>
+        <p>一张图像可以拆成两部分：<b>内容</b>（画面里是什么物体、场景结构）、<b>风格</b>（色彩、笔触、纹理）。</p >
+        <p>卷积神经网络深层激活值，用来表达内容：深层网络已经学习到高层语义，对颜色、笔触不敏感，可以锁定画面主体结构。</p >
+        <p>Gram 矩阵用来表达风格：统计不同特征通道之间的相关性，捕捉纹理、色彩搭配规律，不绑定物体位置。</p >
+    </div>
+
+    <div class="card">
+        <h3>为什么这套方法是有效的？【干货】</h3>
+        <div class="key-point">
+            <p>✅ 内容损失：约束生成图和内容图在高层特征上接近 → 保证房子、河流这些物体不会变形、识别不出。</p >
+            <p>✅ 风格损失：约束生成图和风格图的 Gram 矩阵接近 → 只学习画风，不改变物体布局。</p >
+            <p>两者一起迭代优化，就能做到“保留内容主体，更换绘画风格”。</p >
+            <p>局限：原版全局 Gram 是整张图统计，没有区分物体区域，容易出现风格错贴到无关物体上。</p >
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>拓展：隐藏画复原案例</h3>
+        <p>借助X光获取被覆盖画作的形状轮廓，再用同期画作的风格进行上色推测。注意：输出只是推测结果，不能等同于历史原画真实色彩。</p >
+    </div>
+
+    <div class="card">
+        <h3>本次作业创新思考</h3>
+        <div class="key-point">
+            <p>参考 StyleGallery（2026）的思路：<b>按物体区域匹配风格</b>。</p >
+            <p>改进思路：不再对整张图片施加同一个风格统计，区分画面不同物体区域，每个区域匹配合适的参考风格。</p >
+            <p>优势：减少画风跨物体乱贴，画面更自然。评价指标 ArtFID，数值越低代表风格迁移效果越好。</p >
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>小结</h3>
+        <p>神经风格迁移的核心价值，就是利用 CNN 特征的天然分离特性，把“画什么”和“怎么画”拆开；后续研究方向大多围绕解决全局统计带来的空间错位问题，让风格附着在正确物体上。</p >
+    </div>
+</body>
+</html>

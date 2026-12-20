@@ -202,7 +202,11 @@
                 const reader = new FileReader();
                 reader.onload = ev => {
                     const src = ev.target.result;
-                    box.innerHTML = `< img src="${src}">`;
+                    // 用DOM创建图片，避开引号拼接bug
+                    const img = document.createElement("img");
+                    img.src = src;
+                    box.innerHTML = "";
+                    box.appendChild(img);
                     callback(src);
                 };
                 reader.readAsDataURL(file);
@@ -235,7 +239,11 @@
                 progressText.innerText = step.t;
                 await new Promise(r => setTimeout(r, 700));
             }
-            resultBox.innerHTML = `< img src="${contentImgSrc}">`;
+            // 结果同样DOM方式创建图片，防止文本串bug
+            const resultImg = document.createElement("img");
+            resultImg.src = contentImgSrc;
+            resultBox.innerHTML = "";
+            resultBox.appendChild(resultImg);
             runBtn.disabled = false;
         };
     </script>

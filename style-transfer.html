@@ -103,6 +103,7 @@
             align-items: center;
             justify-content: center;
             background: #161a27;
+            overflow: hidden;
         }
         .result-area img {
             max-width: 100%;
@@ -120,8 +121,8 @@
             z-index: 999;
         }
         .mask img {
-            max-width: 90%;
-            max-height: 90%;
+            max-width: 90vw;
+            max-height: 90vh;
         }
     </style>
 </head>
@@ -161,9 +162,9 @@
         </div>
     </div>
 
-    <!-- 放大弹窗 -->
+    <!-- 放大预览弹窗 -->
     <div class="mask" id="mask">
-        < img id="bigImg">
+        < img id="previewImg">
     </div>
 
     <script>
@@ -177,12 +178,12 @@
         const progressBar = document.getElementById("progressBar");
         const progressText = document.getElementById("progressText");
         const mask = document.getElementById("mask");
-        const bigImg = document.getElementById("bigImg");
+        const previewImg = document.getElementById("previewImg");
 
         let contentImgSrc = null;
         let styleImgSrc = null;
 
-        // 上传逻辑
+        // 上传
         function bindUpload(box, input, callback) {
             box.onclick = () => input.click();
             input.onchange = e => {
@@ -201,22 +202,22 @@
         bindUpload(styleBox, styleInput, s => styleImgSrc = s);
 
         // 点击图片放大
-        function bindClickZoom(el) {
+        function bindZoom(el) {
             el.onclick = e => {
-                if (e.target.tagName === "IMG") {
-                    bigImg.src = e.target.src;
+                if(e.target.tagName === "IMG"){
+                    previewImg.src = e.target.src;
                     mask.style.display = "flex";
                 }
             }
         }
-        bindClickZoom(contentBox);
-        bindClickZoom(styleBox);
-        bindClickZoom(resultBox);
+        bindZoom(contentBox);
+        bindZoom(styleBox);
+        bindZoom(resultBox);
         mask.onclick = () => mask.style.display = "none";
 
-        // 模拟风格迁移进度
+        // 模拟流程
         runBtn.onclick = async () => {
-            if (!contentImgSrc || !styleImgSrc) {
+            if(!contentImgSrc || !styleImgSrc){
                 alert("请先上传内容图和风格图");
                 return;
             }
@@ -225,16 +226,15 @@
             const steps = [
                 {p:15, t:"提取内容特征，保留主体结构"},
                 {p:35, t:"提取风格特征"},
-                {p:60, t:"融合，保持A物体不变，套用B画风"},
+                {p:60, t:"融合，保持主体A，套用B的风格"},
                 {p:85, t:"优化画面"},
                 {p:100, t:"完成！"}
             ];
-            for (const step of steps) {
+            for(const step of steps){
                 progressBar.style.width = step.p + "%";
                 progressText.innerText = step.t;
-                await new Promise(r => setTimeout(r, 700));
+                await new Promise(r => setTimeout(r,700));
             }
-            // 模拟结果
             resultBox.innerHTML = `< img src="${contentImgSrc}">`;
             runBtn.disabled = false;
         }

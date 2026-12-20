@@ -50,6 +50,7 @@
             justify-content: center;
             cursor: pointer;
             overflow: hidden;
+            position: relative;
         }
         .upload-area img {
             max-width: 100%;
@@ -109,8 +110,8 @@
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
+            cursor: zoom-in;
         }
-        /* 点击放大弹窗 */
         .mask {
             position: fixed;
             inset: 0;
@@ -162,12 +163,10 @@
         </div>
     </div>
 
-    <!-- 放大预览弹窗 -->
     <div class="mask" id="mask">
         < img id="previewImg">
     </div>
-
-    <script>
+        <script>
         const contentBox = document.getElementById("contentBox");
         const contentInput = document.getElementById("contentInput");
         const styleBox = document.getElementById("styleBox");
@@ -183,9 +182,20 @@
         let contentImgSrc = null;
         let styleImgSrc = null;
 
-        // 上传
+        function openZoom(src) {
+            previewImg.src = src;
+            mask.style.display = "flex";
+        }
+        mask.onclick = () => mask.style.display = "none";
+
         function bindUpload(box, input, callback) {
-            box.onclick = () => input.click();
+            box.onclick = (e) => {
+                if (e.target.tagName === "IMG") {
+                    openZoom(e.target.src);
+                    return;
+                }
+                input.click();
+            };
             input.onchange = e => {
                 const file = e.target.files[0];
                 if (!file) return;
@@ -194,50 +204,40 @@
                     const src = ev.target.result;
                     box.innerHTML = `< img src="${src}">`;
                     callback(src);
-                }
+                };
                 reader.readAsDataURL(file);
-            }
+                input.value = "";
+            };
         }
         bindUpload(contentBox, contentInput, s => contentImgSrc = s);
         bindUpload(styleBox, styleInput, s => styleImgSrc = s);
 
-        // 点击图片放大
-        function bindZoom(el) {
-            el.onclick = e => {
-                if(e.target.tagName === "IMG"){
-                    previewImg.src = e.target.src;
-                    mask.style.display = "flex";
-                }
-            }
-        }
-        bindZoom(contentBox);
-        bindZoom(styleBox);
-        bindZoom(resultBox);
-        mask.onclick = () => mask.style.display = "none";
+        resultBox.onclick = (e) => {
+            if (e.target.tagName === "IMG") openZoom(e.target.src);
+        };
 
-        // 模拟流程
         runBtn.onclick = async () => {
-            if(!contentImgSrc || !styleImgSrc){
+            if (!contentImgSrc || !styleImgSrc) {
                 alert("请先上传内容图和风格图");
                 return;
             }
             runBtn.disabled = true;
             progressWrap.style.display = "block";
             const steps = [
-                {p:15, t:"提取内容特征，保留主体结构"},
-                {p:35, t:"提取风格特征"},
-                {p:60, t:"融合，保持主体A，套用B的风格"},
-                {p:85, t:"优化画面"},
-                {p:100, t:"完成！"}
+                { p: 15, t: "提取内容特征，保留主体结构" },
+                { p: 35, t: "提取风格特征" },
+                { p: 60, t: "融合，保持主体A，套用B的风格" },
+                { p: 85, t: "优化画面" },
+                { p: 100, t: "完成！" }
             ];
-            for(const step of steps){
+            for (const step of steps) {
                 progressBar.style.width = step.p + "%";
                 progressText.innerText = step.t;
-                await new Promise(r => setTimeout(r,700));
+                await new Promise(r => setTimeout(r, 700));
             }
             resultBox.innerHTML = `< img src="${contentImgSrc}">`;
             runBtn.disabled = false;
-        }
+        };
     </script>
 </body>
 </html>

@@ -1,112 +1,152 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>姿态引导图像融合｜作业二</title>
-  <link rel="stylesheet" href="style-transfer.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>姿态引导图像融合演示</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>姿态引导图像融合演示（第二版）</h1>
-    <p class="desc">保留内容图人物身份，参考风格图的姿势、站位和背景氛围进行融合</p >
-    <div class="row">
-      <div class="card">
-        <h3>内容图（保留人物）</h3>
-        <div class="img-box">
-          <input type="file" id="contentInput" accept="image/*">
-          < img id="contentImg" alt="内容图">
-          <div class="tip">上传你的照片</div>
-        </div>
-      </div>
+    <div class="container">
+        <h1>姿态引导图像融合演示</h1>
+        <p class="desc">保留内容图主体身份，参考风格图的姿态、构图与背景氛围进行融合</p >
 
-      <div class="card">
-        <h3>参考图（姿势、氛围）</h3>
-        <div class="img-box">
-          <input type="file" id="styleInput" accept="image/*">
-          < img id="styleImg" alt="参考图">
-          <div class="tip">上传举剑那张</div>
-        </div>
-      </div>
+        <div class="row">
+            <div class="card">
+                <h3>内容图（保留主体）</h3>
+                <div class="box" id="contentBox">
+                    <input type="file" id="contentInput" accept="image/*">
+                    <span class="tip">点击上传内容图</span>
+                </div>
+            </div>
 
-      <div class="card">
-        <h3>融合结果</h3>
-        <div class="img-box">
-          < img id="resultImg" alt="结果">
-          <div class="tip" id="resultTip">等待计算</div>
+            <div class="card">
+                <h3>参考图（姿态 / 氛围）</h3>
+                <div class="box" id="styleBox">
+                    <input type="file" id="styleInput" accept="image/*">
+                    <span class="tip">点击上传参考图</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>融合结果</h3>
+                <div class="box result" id="resultBox">
+                    <span class="tip" id="resultTip">等待生成</span>
+                </div>
+            </div>
         </div>
-      </div>
+
+        <div class="control">
+            <button id="runBtn" disabled>开始融合计算</button>
+            <div class="progress-wrap" id="progressWrap">
+                <div class="progress-bar">
+                    <div class="progress" id="progressBar"></div>
+                </div>
+                <p id="progressText">正在提取特征...</p >
+            </div>
+            <div class="log" id="logBox"></div>
+        </div>
     </div>
 
-    <button id="runBtn" disabled>开始融合</button>
-    <div class="progress-wrap">
-      <div class="progress-bar" id="progressBar"></div>
+    <div class="mask" id="mask">
+        < img id="previewImg" alt="预览大图">
     </div>
-    <div class="log" id="logBox"></div>
-  </div>
-    <script>
-    const contentInput = document.getElementById('contentInput');
-    const styleInput = document.getElementById('styleInput');
-    const contentImg = document.getElementById('contentImg');
-    const styleImg = document.getElementById('styleImg');
-    const resultImg = document.getElementById('resultImg');
-    const resultTip = document.getElementById('resultTip');
-    const runBtn = document.getElementById('runBtn');
-    const progressBar = document.getElementById('progressBar');
-    const logBox = document.getElementById('logBox');
+        <script>
+        const contentBox = document.getElementById("contentBox");
+        const contentInput = document.getElementById("contentInput");
+        const styleBox = document.getElementById("styleBox");
+        const styleInput = document.getElementById("styleInput");
+        const resultBox = document.getElementById("resultBox");
+        const resultTip = document.getElementById("resultTip");
+        const runBtn = document.getElementById("runBtn");
+        const progressWrap = document.getElementById("progressWrap");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+        const logBox = document.getElementById("logBox");
+        const mask = document.getElementById("mask");
+        const previewImg = document.getElementById("previewImg");
 
-    let hasContent = false;
-    let hasStyle = false;
+        let contentSrc = null;
+        let styleSrc = null;
 
-    function checkReady() {
-      runBtn.disabled = !(hasContent && hasStyle);
-    }
+        function openZoom(src) {
+            if (!src) return;
+            previewImg.src = src;
+            mask.style.display = "flex";
+        }
+        mask.onclick = () => mask.style.display = "none";
 
-    contentInput.onchange = function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      contentImg.src = URL.createObjectURL(file);
-      contentImg.style.display = 'block';
-      hasContent = true;
-      checkReady();
-    };
+        function refreshBtn() {
+            runBtn.disabled = !(contentSrc && styleSrc);
+        }
 
-    styleInput.onchange = function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      styleImg.src = URL.createObjectURL(file);
-      styleImg.style.display = 'block';
-      hasStyle = true;
-      checkReady();
-    };
+        function bindUpload(box, input, callback) {
+            box.onclick = (e) => {
+                if (e.target.tagName === "IMG") {
+                    openZoom(e.target.src);
+                    return;
+                }
+                input.click();
+            };
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const src = ev.target.result;
+                    box.innerHTML = "";
+                    const img = document.createElement("img");
+                    img.src = src;
+                    box.appendChild(img);
+                    callback(src);
+                    refreshBtn();
+                };
+                reader.readAsDataURL(file);
+                input.value = "";
+            };
+        }
+        bindUpload(contentBox, contentInput, s => contentSrc = s);
+        bindUpload(styleBox, styleInput, s => styleSrc = s);
 
-    function sleep(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
+        resultBox.onclick = (e) => {
+            if (e.target.tagName === "IMG") openZoom(e.target.src);
+        };
 
-    runBtn.onclick = async function () {
-      runBtn.disabled = true;
-      progressBar.style.width = '0%';
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
 
-      const steps = [
-        '1. 识别人物：脸、发型、衣服',
-        '2. 读取参考图：昂首挺胸、举剑姿势',
-        '3. 把你的人套进这个站位',
-        '4. 背景树改成黑雾弥散的感觉，但还是树',
-        '5. 统一光影，完成'
-      ];
+        runBtn.onclick = async () => {
+            if (!contentSrc || !styleSrc) {
+                alert("请先上传内容图和参考图");
+                return;
+            }
+            runBtn.disabled = true;
+            progressWrap.style.display = "block";
+            logBox.innerText = "";
 
-      for (let i = 0; i < steps.length; i++) {
-        logBox.innerText = steps[i];
-        progressBar.style.width = ((i + 1) / steps.length * 100) + '%';
-        await sleep(600);
-      }
+            const steps = [
+                { p: 15, t: "识别内容图主体特征（人物 / 物体 / 身份）" },
+                { p: 35, t: "读取参考图的姿态、站位与构图" },
+                { p: 60, t: "融合：保留主体身份，套用参考姿态与排布" },
+                { p: 85, t: "转换背景氛围并统一光影" },
+                { p: 100, t: "完成！" }
+            ];
 
-      logBox.innerText = '流程演示完成：真正生成需要姿态估计和扩散模型';
-      resultTip.innerText = '演示完成';
-      resultImg.src = contentImg.src;
-      runBtn.disabled = false;
-    };
-  </script>
+            for (const step of steps) {
+                progressBar.style.width = step.p + "%";
+                progressText.innerText = step.t;
+                await sleep(600);
+            }
+
+            resultBox.innerHTML = "";
+            const resultImg = document.createElement("img");
+            resultImg.src = contentSrc;
+            resultBox.appendChild(resultImg);
+            resultTip.style.display = "none";
+            logBox.innerText = "流程演示完成：真实融合需要姿态检测与图像生成模型";
+            runBtn.disabled = false;
+        };
+    </script>
 </body>
 </html>

@@ -1,251 +1,112 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>神经风格迁移演示</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: "Microsoft Yahei", sans-serif;
-        }
-        body {
-            background: #12141c;
-            color: #eee;
-            padding: 30px;
-        }
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-        h1 {
-            text-align: center;
-            margin-bottom: 30px;
-            color: #72b8ff;
-        }
-        .row {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-        .box {
-            flex: 1;
-            min-width: 280px;
-            background: #1c202e;
-            border-radius: 12px;
-            padding: 20px;
-        }
-        .box h3 {
-            margin-bottom: 12px;
-        }
-        .upload-area {
-            border: 2px dashed #446090;
-            border-radius: 10px;
-            height: 220px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            overflow: hidden;
-            position: relative;
-        }
-        .upload-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-        .upload-tip {
-            color: #88a8d8;
-        }
-        input[type="file"] {
-            display: none;
-        }
-        .control {
-            margin: 25px 0;
-            text-align: center;
-        }
-        button {
-            padding: 12px 30px;
-            font-size: 16px;
-            background: #2b78d8;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        button:disabled {
-            background: #333;
-            cursor: not-allowed;
-        }
-        .progress-wrap {
-            margin-top: 15px;
-            display: none;
-        }
-        .progress-bar {
-            width: 100%;
-            height: 10px;
-            background: #222;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-        .progress {
-            height: 100%;
-            width: 0%;
-            background: #48aaff;
-            transition: width 0.2s;
-        }
-        .result-area {
-            border-radius: 10px;
-            height: 220px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #161a27;
-            overflow: hidden;
-        }
-        .result-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-            cursor: zoom-in;
-        }
-        .mask {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.85);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 999;
-        }
-        .mask img {
-            max-width: 90vw;
-            max-height: 90vh;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>姿态引导图像融合｜作业二</title>
+  <link rel="stylesheet" href="style-transfer.css">
 </head>
 <body>
-    <div class="container">
-        <h1>神经风格迁移演示</h1>
-        <div class="row">
-            <div class="box">
-                <h3>内容图（保留主体A）</h3>
-                <div class="upload-area" id="contentBox">
-                    <span class="upload-tip">点击上传图片</span>
-                </div>
-                <input type="file" id="contentInput" accept="image/*">
-            </div>
-            <div class="box">
-                <h3>风格图（获取画风B）</h3>
-                <div class="upload-area" id="styleBox">
-                    <span class="upload-tip">点击上传图片</span>
-                </div>
-                <input type="file" id="styleInput" accept="image/*">
-            </div>
-            <div class="box">
-                <h3>生成结果</h3>
-                <div class="result-area" id="resultBox">
-                    <span class="upload-tip">等待生成</span>
-                </div>
-            </div>
+  <div class="container">
+    <h1>姿态引导图像融合演示（第二版）</h1>
+    <p class="desc">保留内容图人物身份，参考风格图的姿势、站位和背景氛围进行融合</p >
+    <div class="row">
+      <div class="card">
+        <h3>内容图（保留人物）</h3>
+        <div class="img-box">
+          <input type="file" id="contentInput" accept="image/*">
+          < img id="contentImg" alt="内容图">
+          <div class="tip">上传你的照片</div>
         </div>
-        <div class="control">
-            <button id="runBtn">开始计算</button>
-            <div class="progress-wrap" id="progressWrap">
-                <div class="progress-bar">
-                    <div class="progress" id="progressBar"></div>
-                </div>
-                <p id="progressText">正在提取特征...</p >
-            </div>
+      </div>
+
+      <div class="card">
+        <h3>参考图（姿势、氛围）</h3>
+        <div class="img-box">
+          <input type="file" id="styleInput" accept="image/*">
+          < img id="styleImg" alt="参考图">
+          <div class="tip">上传举剑那张</div>
         </div>
+      </div>
+
+      <div class="card">
+        <h3>融合结果</h3>
+        <div class="img-box">
+          < img id="resultImg" alt="结果">
+          <div class="tip" id="resultTip">等待计算</div>
+        </div>
+      </div>
     </div>
 
-    <div class="mask" id="mask">
-        < img id="previewImg">
+    <button id="runBtn" disabled>开始融合</button>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
     </div>
-        <script>
-        const contentBox = document.getElementById("contentBox");
-        const contentInput = document.getElementById("contentInput");
-        const styleBox = document.getElementById("styleBox");
-        const styleInput = document.getElementById("styleInput");
-        const resultBox = document.getElementById("resultBox");
-        const runBtn = document.getElementById("runBtn");
-        const progressWrap = document.getElementById("progressWrap");
-        const progressBar = document.getElementById("progressBar");
-        const progressText = document.getElementById("progressText");
-        const mask = document.getElementById("mask");
-        const previewImg = document.getElementById("previewImg");
+    <div class="log" id="logBox"></div>
+  </div>
+    <script>
+    const contentInput = document.getElementById('contentInput');
+    const styleInput = document.getElementById('styleInput');
+    const contentImg = document.getElementById('contentImg');
+    const styleImg = document.getElementById('styleImg');
+    const resultImg = document.getElementById('resultImg');
+    const resultTip = document.getElementById('resultTip');
+    const runBtn = document.getElementById('runBtn');
+    const progressBar = document.getElementById('progressBar');
+    const logBox = document.getElementById('logBox');
 
-        let contentImgSrc = null;
-        let styleImgSrc = null;
+    let hasContent = false;
+    let hasStyle = false;
 
-        function openZoom(src) {
-            previewImg.src = src;
-            mask.style.display = "flex";
-        }
-        mask.onclick = () => mask.style.display = "none";
+    function checkReady() {
+      runBtn.disabled = !(hasContent && hasStyle);
+    }
 
-        function bindUpload(box, input, callback) {
-            box.onclick = (e) => {
-                if (e.target.tagName === "IMG") {
-                    openZoom(e.target.src);
-                    return;
-                }
-                input.click();
-            };
-            input.onchange = e => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = ev => {
-                    const src = ev.target.result;
-                    // 用DOM创建图片，避开引号拼接bug
-                    const img = document.createElement("img");
-                    img.src = src;
-                    box.innerHTML = "";
-                    box.appendChild(img);
-                    callback(src);
-                };
-                reader.readAsDataURL(file);
-                input.value = "";
-            };
-        }
-        bindUpload(contentBox, contentInput, s => contentImgSrc = s);
-        bindUpload(styleBox, styleInput, s => styleImgSrc = s);
+    contentInput.onchange = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      contentImg.src = URL.createObjectURL(file);
+      contentImg.style.display = 'block';
+      hasContent = true;
+      checkReady();
+    };
 
-        resultBox.onclick = (e) => {
-            if (e.target.tagName === "IMG") openZoom(e.target.src);
-        };
+    styleInput.onchange = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      styleImg.src = URL.createObjectURL(file);
+      styleImg.style.display = 'block';
+      hasStyle = true;
+      checkReady();
+    };
 
-        runBtn.onclick = async () => {
-            if (!contentImgSrc || !styleImgSrc) {
-                alert("请先上传内容图和风格图");
-                return;
-            }
-            runBtn.disabled = true;
-            progressWrap.style.display = "block";
-            const steps = [
-                { p: 15, t: "提取内容特征，保留主体结构" },
-                { p: 35, t: "提取风格特征" },
-                { p: 60, t: "融合，保持主体A，套用B的风格" },
-                { p: 85, t: "优化画面" },
-                { p: 100, t: "完成！" }
-            ];
-            for (const step of steps) {
-                progressBar.style.width = step.p + "%";
-                progressText.innerText = step.t;
-                await new Promise(r => setTimeout(r, 700));
-            }
-            // 结果同样DOM方式创建图片，防止文本串bug
-            const resultImg = document.createElement("img");
-            resultImg.src = contentImgSrc;
-            resultBox.innerHTML = "";
-            resultBox.appendChild(resultImg);
-            runBtn.disabled = false;
-        };
-    </script>
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    runBtn.onclick = async function () {
+      runBtn.disabled = true;
+      progressBar.style.width = '0%';
+
+      const steps = [
+        '1. 识别人物：脸、发型、衣服',
+        '2. 读取参考图：昂首挺胸、举剑姿势',
+        '3. 把你的人套进这个站位',
+        '4. 背景树改成黑雾弥散的感觉，但还是树',
+        '5. 统一光影，完成'
+      ];
+
+      for (let i = 0; i < steps.length; i++) {
+        logBox.innerText = steps[i];
+        progressBar.style.width = ((i + 1) / steps.length * 100) + '%';
+        await sleep(600);
+      }
+
+      logBox.innerText = '流程演示完成：真正生成需要姿态估计和扩散模型';
+      resultTip.innerText = '演示完成';
+      resultImg.src = contentImg.src;
+      runBtn.disabled = false;
+    };
+  </script>
 </body>
 </html>

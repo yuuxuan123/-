@@ -9,7 +9,7 @@
 <body>
     <div class="container">
         <h1>姿态引导图像融合演示</h1>
-        <p class="desc">保留内容图主体身份，参考风格图的姿态、构图与背景氛围进行融合</p >
+        <p class="desc">保留内容图主体身份，参考风格图的色调、构图与背景氛围进行融合</p >
 
         <div class="row">
             <div class="card">
@@ -21,7 +21,7 @@
             </div>
 
             <div class="card">
-                <h3>参考图（姿态 / 氛围）</h3>
+                <h3>参考图（色调 / 氛围）</h3>
                 <div class="box" id="styleBox">
                     <input type="file" id="styleInput" accept="image/*">
                     <span class="tip">点击上传参考图</span>
@@ -116,6 +116,62 @@
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.onerror = reject;
+                im.src = src;
+            });
+        }
+
+        function clamp(v) {
+            return v < 0 ? 0 : v > 255 ? 255 : v;
+        }
+
+        function getStyleAvg(styleImg) {
+            const c = document.createElement("canvas");
+            const sw = 64, sh = 64;
+            c.width = sw; c.height = sh;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(styleImg, 0, 0, sw, sh);
+            const data = ctx.getImageData(0, 0, sw, sh).data;
+            let r = 0, g = 0, b = 0, n = sw * sh;
+            for (let i = 0; i < data.length; i += 4) {
+                r += data[i]; g += data[i + 1]; b += data[i + 2];
+            }
+            return { r: r / n, g: g / n, b: b / n };
+        }
+
+        function colorTransfer(contentImg, styleAvg) {
+            const w = contentImg.width, h = contentImg.height;
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(contentImg, 0, 0);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const n = d.length / 4;
+
+            let cr = 0, cg = 0, cb = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                cr += d[i]; cg += d[i + 1]; cb += d[i + 2];
+            }
+            cr /= n; cg /= n; cb /= n;
+
+            for (let i = 0; i < d.length; i += 4) {
+                let r = d[i] - cr + styleAvg.r;
+                let g = d[i + 1] - cg + styleAvg.g;
+                let b = d[i + 2] - cb + styleAvg.b;
+                r = (r - 128) * 1.06 + 128;
+                g = (g - 128) * 1.06 + 128;
+                b = (b - 128) * 1.06 + 128;
+                d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b);
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return c.toDataURL("image/png");
+        }
+
         runBtn.onclick = async () => {
             if (!contentSrc || !styleSrc) {
                 alert("请先上传内容图和参考图");
@@ -127,9 +183,9 @@
 
             const steps = [
                 { p: 15, t: "识别内容图主体特征（人物 / 物体 / 身份）" },
-                { p: 35, t: "读取参考图的姿态、站位与构图" },
-                { p: 60, t: "融合：保留主体身份，套用参考姿态与排布" },
-                { p: 85, t: "转换背景氛围并统一光影" },
+                { p: 35, t: "读取参考图主色调、姿态与构图" },
+                { p: 60, t: "融合：保留主体身份，套用参考色调与氛围" },
+                { p: 85, t: "统一光影，生成结果图" },
                 { p: 100, t: "完成！" }
             ];
 
@@ -139,12 +195,18 @@
                 await sleep(600);
             }
 
+            const contentImg = await loadImage(contentSrc);
+            const styleImg = await loadImage(styleSrc);
+            const styleAvg = getStyleAvg(styleImg);
+            const resultSrc = colorTransfer(contentImg, styleAvg);
+
             resultBox.innerHTML = "";
             const resultImg = document.createElement("img");
-            resultImg.src = contentSrc;
+            resultImg.src = resultSrc;
             resultBox.appendChild(resultImg);
             resultTip.style.display = "none";
-            logBox.innerText = "流程演示完成：真实融合需要姿态检测与图像生成模型";
+            logBox.innerText = "已将参考图主色调迁移到内容图（纯前端色调融合；姿态重绘需大模型）";
+
             runBtn.disabled = false;
         };
     </script>
